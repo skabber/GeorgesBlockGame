@@ -13,12 +13,12 @@ const COLORS = {
   base: '#121832',
   tileLight: '#2b3460',
   tileDark: '#202a52',
-  slot: '#1a2145',
 };
 
 /**
- * Static scenery: the 8x8 board with its tiles, the three-slot tray below it,
- * and a shadow-catching floor. Also owns the tile highlighting used while dragging.
+ * Static scenery: the 8x8 board with its tiles. The tray below it is not drawn – the
+ * three pieces simply rest on the page background – this class only knows where
+ * the three tray slots are.
  */
 export class BoardView {
   constructor(scene) {
@@ -45,19 +45,6 @@ export class BoardView {
       }
     }
 
-    const tray = new THREE.Mesh(new RoundedBoxGeometry(this.size + 1, 0.35, 3.2, 4, 0.15), baseMaterial);
-    tray.position.set(0, -0.2, TRAY_Z);
-    this.root.add(tray);
-
-    const slotGeometry = new RoundedBoxGeometry(2.8, 0.1, 2.4, 3, 0.1);
-    const slotMaterial = new THREE.MeshBasicMaterial({ color: COLORS.slot });
-    this.slots = [];
-    for (let i = 0; i < 3; i++) {
-      const slot = new THREE.Mesh(slotGeometry, slotMaterial);
-      slot.position.set((i - 1) * SLOT_SPACING, 0, TRAY_Z);
-      this.root.add(slot);
-      this.slots.push(slot);
-    }
   }
 
   tile(col, row) {
@@ -65,6 +52,7 @@ export class BoardView {
     return this.tiles[row * this.size + col];
   }
 
+  /** Where the piece in tray slot `index` rests. */
   slotPosition(index) {
     return new THREE.Vector3((index - 1) * SLOT_SPACING, 0, TRAY_Z);
   }
