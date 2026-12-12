@@ -11,8 +11,7 @@ export const SLOT_SPACING = 3.0;
 
 const COLORS = {
   base: '#121832',
-  tileLight: '#2b3460',
-  tileDark: '#202a52',
+  tile: '#2b3460',
 };
 
 /**
@@ -33,23 +32,16 @@ export class BoardView {
     boardBase.position.y = -0.22;
     this.root.add(boardBase);
 
+    // 64 identical cells; the gaps between them let the dark base show through as grid lines.
     const tileGeometry = new THREE.BoxGeometry(0.96, 0.1, 0.96);
-    this.tiles = [];
+    const tileMaterial = new THREE.MeshBasicMaterial({ color: COLORS.tile });
     for (let row = 0; row < this.size; row++) {
       for (let col = 0; col < this.size; col++) {
-        const base = new THREE.Color((row + col) % 2 ? COLORS.tileDark : COLORS.tileLight);
-        const tile = new THREE.Mesh(tileGeometry, new THREE.MeshBasicMaterial({ color: base.clone() }));
+        const tile = new THREE.Mesh(tileGeometry, tileMaterial);
         tile.position.set(col - this.half + 0.5, 0, row - this.half + 0.5);
         this.root.add(tile);
-        this.tiles.push(tile);
       }
     }
-
-  }
-
-  tile(col, row) {
-    if (col < 0 || row < 0 || col >= this.size || row >= this.size) return null;
-    return this.tiles[row * this.size + col];
   }
 
   /** Where the piece in tray slot `index` rests. */
