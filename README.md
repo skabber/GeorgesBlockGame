@@ -25,6 +25,7 @@ npm run preview    # serves the production build locally
 - The tray refills once all **three** shapes have been placed.
 - A full **row or column explodes into water** – the blocks dissolve into a spray of droplets that spills off the board. Lines that would clear glow while you hover.
 - **Scoring:** 3 points per block placed, 20 points per line cleared.
+- Every cleared line brings **five seconds of motivational emojis**.
 - **Game over** when none of the remaining shapes fits anywhere. Enter your name for the leaderboard – high scores are stored in `localStorage`, no server involved.
 
 Shapes: 3×3, 2×2, L (3×1), 4×1, 5×1, 3×2 and 1×1 diagonal, dealt in random orientations.

@@ -228,6 +228,75 @@ body {
   }
 }
 
+/* ---------- celebration (emojis after a line explodes) ---------- */
+
+#cheer {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.cheer-emoji {
+  position: absolute;
+  bottom: -70px;
+  line-height: 1;
+  will-change: transform, opacity;
+  animation: cheer-rise linear forwards;
+}
+
+@keyframes cheer-rise {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--drift), calc(-100vh - 140px)) rotate(var(--tilt));
+    opacity: 0;
+  }
+}
+
+/* Sits in the HUD band between the SCORE and BEST boxes so it never covers the board. */
+.cheer-phrase {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  padding: 5px 18px 7px;
+  font-size: 32px;
+  font-weight: 900;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--yellow);
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  pointer-events: none;
+}
+
+.cheer-phrase.pop {
+  animation: cheer-pop 0.3s ease-out;
+}
+
+@keyframes cheer-pop {
+  0% {
+    transform: translateX(-50%) scale(0.6);
+  }
+  60% {
+    transform: translateX(-50%) scale(1.1);
+  }
+  100% {
+    transform: translateX(-50%) scale(1);
+  }
+}
+
 /* ---------- overlays ---------- */
 
 .overlay {
@@ -530,6 +599,20 @@ body {
 
 #btn-again {
   margin-top: 20px;
+}
+
+@media (max-width: 900px) {
+  .cheer-phrase {
+    font-size: 22px;
+  }
+}
+
+/* On tall portrait screens the board sits well below the HUD, so the phrase can be larger and lower. */
+@media (max-aspect-ratio: 7/10) {
+  .cheer-phrase {
+    top: 78px;
+    font-size: 30px;
+  }
 }
 
 @media (max-width: 520px) {

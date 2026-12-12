@@ -12,10 +12,10 @@ import { mondrianDataUrl } from './mondrian.js';
 import { loadScores, saveScore, qualifies, getLastName, setLastName } from './storage.js';
 
 /** The board and tray are viewed straight from above: world +x is screen-right, world +z is screen-down. */
-const CAM_CENTER = new THREE.Vector3(0, 20, 1.6);
-/** Half-size of the board + tray around CAM_CENTER, with extra room at the top for the HUD. */
+const CAM_CENTER = new THREE.Vector3(0, 20, 1.4);
+/** Half-size of the board + tray around CAM_CENTER, with extra room at the top for the HUD and celebration banner. */
 const CONTENT_HALF_WIDTH = 4.9;
-const CONTENT_HALF_HEIGHT = 7.0;
+const CONTENT_HALF_HEIGHT = 7.3;
 const COMBO_NAMES = ['', '', 'Double!', 'Triple!', 'Quad!', 'Penta!'];
 const WHITE = new THREE.Color('#ffffff');
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -470,6 +470,7 @@ class App {
     if (count >= 2) {
       this.popupAt(new THREE.Vector3(0, 1.4, 0), COMBO_NAMES[count] ?? `${count}x combo!`, 'combo');
     }
+    this.hud.cheer();
   }
 
   popupAt(worldPosition, text, kind) {
