@@ -96,10 +96,18 @@ export function createAudio() {
     invalid() {
       tone({ freq: 170, endFreq: 120, type: 'square', duration: 0.16, volume: 0.07 });
     },
-    clear(lines = 1) {
-      noise({ duration: 0.5, volume: 0.8, filterStart: 3800, filterEnd: 100 });
-      for (let i = 0; i < lines; i++) {
-        tone({ freq: 520 * 1.25 ** i, endFreq: 1040 * 1.25 ** i, type: 'triangle', duration: 0.3, volume: 0.25, delay: 0.06 * i });
+    /** A line turning into water: a rush of noise sweeping down, plus droplets plinking. */
+    splash(lines = 1) {
+      noise({ duration: 0.45, volume: 0.6, filterStart: 6000, filterEnd: 400 });
+      for (let i = 0; i < 4 + 2 * lines; i++) {
+        tone({
+          freq: 700 + Math.random() * 700,
+          endFreq: 300 + Math.random() * 200,
+          type: 'sine',
+          duration: 0.09,
+          volume: 0.12,
+          delay: Math.random() * 0.4,
+        });
       }
     },
     refill() {

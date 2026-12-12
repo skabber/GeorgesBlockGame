@@ -23,7 +23,7 @@ npm run preview    # serves the production build locally
 - The board is **pre-seeded** with a random selection of shapes before each game starts.
 - You get **3 random shapes** at a time. Drag one onto the board; it only drops if every block lands on a free cell.
 - The tray refills once all **three** shapes have been placed.
-- A full **row or column explodes** and is cleared. Lines that would clear glow while you hover.
+- A full **row or column explodes into water** – the blocks dissolve into a spray of droplets that spills off the board. Lines that would clear glow while you hover.
 - **Scoring:** 3 points per block placed, 20 points per line cleared.
 - **Game over** when none of the remaining shapes fits anywhere. Enter your name for the leaderboard – high scores are stored in `localStorage`, no server involved.
 

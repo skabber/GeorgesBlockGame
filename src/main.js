@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { BoardView, BOARD_SIZE, LIFT_Y } from './board.js';
 import { ShapeView, disposeBlock, setBlockGlow } from './blocks.js';
 import { Animator, easeOutCubic, easeOutBack, easeOutQuad } from './animator.js';
-import { Debris, Sparks, Flash } from './effects.js';
+import { Vanish, Droplets, Flash } from './effects.js';
 import { GameState, POINTS_PER_BLOCK, POINTS_PER_LINE } from './game.js';
 import { shapeOrigin } from './shapes.js';
 import { DragController } from './drag.js';
@@ -18,8 +18,8 @@ const CONTENT_HALF_WIDTH = 4.9;
 const CONTENT_HALF_HEIGHT = 7.0;
 const COMBO_NAMES = ['', '', 'Double!', 'Triple!', 'Quad!', 'Penta!'];
 const WHITE = new THREE.Color('#ffffff');
-
 const rand = (a, b) => a + Math.random() * (b - a);
+
 
 /**
  * Wires the game state, the three.js scene and the DOM overlay together.
@@ -437,25 +437,12 @@ class App {
 
   explode(lines, meshes) {
     const count = lines.rows.length + lines.cols.length;
-    this.audio.clear(count);
-    this.shake = Math.min(0.35, 0.12 + 0.08 * count);
+    this.audio.splash(count);
+    this.shake = Math.min(0.25, 0.06 + 0.04 * count);
     const half = BOARD_SIZE / 2;
 
+    // The cleared blocks quickly dissolve…
     for (const mesh of meshes) {
-      const { col, row } = mesh.userData.cell;
-      const inRow = lines.rows.includes(row);
-      const inCol = lines.cols.includes(col);
-      const dir = new THREE.Vector3();
-      if (inRow) {
-        dir.z += Math.random() < 0.5 ? -1 : 1;
-        dir.x += (col - half + 0.5) * 0.5;
-      }
-      if (inCol) {
-        dir.x += Math.random() < 0.5 ? -1 : 1;
-        dir.z += (row - half + 0.5) * 0.5;
-      }
-      dir.normalize().multiplyScalar(rand(4, 9));
-
       // Detach it from whatever group (dragged shape, landing shape) it still belongs to.
       const view = mesh.userData.view;
       if (view) {
@@ -464,18 +451,19 @@ class App {
         mesh.userData.view = null;
       }
       this.scene.attach(mesh);
-      this.animator.addEffect(new Debris(this.scene, mesh, dir, rand(-9, 9), rand(0.8, 1.1)));
+      this.animator.addEffect(new Vanish(this.scene, mesh));
     }
 
+    // …and each cleared line bursts into a spray of water droplets that spills off the board.
     for (const row of lines.rows) {
       const z = row - half + 0.5;
-      this.animator.addEffect(new Sparks(this.scene, { axis: 'x', at: z }));
+      this.animator.addEffect(new Droplets(this.scene, { axis: 'x', at: z }));
       this.animator.addEffect(new Flash(this.scene, { axis: 'x', at: z }));
       this.popupAt(new THREE.Vector3(0, 0.6, z), `+${POINTS_PER_LINE}`, 'line');
     }
     for (const col of lines.cols) {
       const x = col - half + 0.5;
-      this.animator.addEffect(new Sparks(this.scene, { axis: 'z', at: x }));
+      this.animator.addEffect(new Droplets(this.scene, { axis: 'z', at: x }));
       this.animator.addEffect(new Flash(this.scene, { axis: 'z', at: x }));
       this.popupAt(new THREE.Vector3(x, 0.6, 0), `+${POINTS_PER_LINE}`, 'line');
     }
