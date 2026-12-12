@@ -177,7 +177,6 @@ class App {
     for (const view of this.trayViews) view?.dispose();
     this.trayViews = [null, null, null];
     this.drag.setTrayViews(this.trayViews);
-    this.boardView.clearPreview();
     this.shake = 0;
   }
 
@@ -400,14 +399,10 @@ class App {
     });
   }
 
+  /** Called while dragging: makes the lines the piece would complete pulse. */
   setPreview(info) {
     this.clearGlow();
-    if (!info) {
-      this.boardView.clearPreview();
-      return;
-    }
-    this.boardView.showPlacement(info);
-    if (info.lines) {
+    if (info?.lines) {
       for (const row of info.lines.rows) {
         for (let col = 0; col < BOARD_SIZE; col++) this.glowCell(col, row);
       }

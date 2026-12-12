@@ -44,6 +44,7 @@ export class DragController {
     } catch {
       // ignore
     }
+    this.dragging.view.setShadow(null);
     this.dragging = null;
   }
 
@@ -108,6 +109,7 @@ export class DragController {
       // ignore
     }
     const target = !cancelled && drag.valid ? { col: drag.col, row: drag.row } : null;
+    drag.view.setShadow(null);
     this.hooks.onDrop(drag.view, drag.index, target, drag.overBoard);
   }
 
@@ -124,15 +126,12 @@ export class DragController {
     const inBounds = col >= 0 && row >= 0 && col + shape.width <= BOARD_SIZE && row + shape.depth <= BOARD_SIZE;
     const valid = inBounds && this.game.fits(shape, col, row);
 
-    if (inBounds) {
-      const origin = shapeOrigin(shape, col, row, BOARD_SIZE);
-      view.group.position.x = origin.x;
-      view.group.position.z = origin.z;
-    } else {
-      view.group.position.x = desiredX;
-      view.group.position.z = desiredZ;
-    }
-    view.setTint(valid ? 'valid' : 'invalid');
+    // The piece itself glides smoothly with the pointer (no snapping); its shadow is what
+    // "clicks" onto the playfield, showing the cell the piece would land on.
+    view.group.position.x = desiredX;
+    view.group.position.z = desiredZ;
+    view.setTint(valid ? 'valid' : inBounds ? 'invalid' : 'none');
+    view.setShadow(inBounds ? shapeOrigin(shape, col, row, BOARD_SIZE) : null, valid);
 
     const lines = valid ? this.game.wouldClear(shape, col, row) : null;
     this.hooks.setPreview(inBounds ? { shape, col, row, valid, lines } : null);

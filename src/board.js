@@ -15,7 +15,6 @@ const COLORS = {
   tileDark: '#202a52',
   slot: '#1a2145',
 };
-const INVALID_COLOR = new THREE.Color('#ff3b3b');
 
 /**
  * Static scenery: the 8x8 board with its tiles, the three-slot tray below it,
@@ -41,7 +40,6 @@ export class BoardView {
         const base = new THREE.Color((row + col) % 2 ? COLORS.tileDark : COLORS.tileLight);
         const tile = new THREE.Mesh(tileGeometry, new THREE.MeshBasicMaterial({ color: base.clone() }));
         tile.position.set(col - this.half + 0.5, 0, row - this.half + 0.5);
-        tile.userData.base = base;
         this.root.add(tile);
         this.tiles.push(tile);
       }
@@ -73,20 +71,5 @@ export class BoardView {
 
   cellCenter(col, row) {
     return new THREE.Vector3(col - this.half + 0.5, 0, row - this.half + 0.5);
-  }
-
-  /** Highlights the cells a shape would occupy. */
-  showPlacement({ shape, col, row, valid }) {
-    this.clearPreview();
-    const color = valid ? new THREE.Color(shape.color) : INVALID_COLOR;
-    for (const [dx, dz] of shape.cells) {
-      const tile = this.tile(col + dx, row + dz);
-      if (!tile) continue;
-      tile.material.color.copy(tile.userData.base).lerp(color, valid ? 0.6 : 0.5);
-    }
-  }
-
-  clearPreview() {
-    for (const tile of this.tiles) tile.material.color.copy(tile.userData.base);
   }
 }
