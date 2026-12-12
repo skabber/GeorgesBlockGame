@@ -21,15 +21,16 @@ export const SHAPE_LIBRARY = [
   { id: 'bar-6', name: '6x1', cells: rect(6, 1) },
 ];
 
+/** Block colours. The red, yellow and blue are taken from the Mondrian palette of the background. */
 export const PALETTE = [
-  '#ff5c5c', // red
-  '#ff9f43', // orange
-  '#feca57', // yellow
-  '#1dd1a1', // green
-  '#48dbfb', // cyan
-  '#5f7cfa', // blue
-  '#a55eea', // purple
-  '#ff6b9d', // pink
+  '#d8392b', // red
+  '#f0862c', // orange
+  '#f7c826', // yellow
+  '#2aa870', // green
+  '#2bb0c4', // cyan
+  '#2b5bb5', // blue
+  '#7b4fbc', // purple
+  '#e8609c', // pink
 ];
 
 const randInt = (n) => Math.floor(Math.random() * n);

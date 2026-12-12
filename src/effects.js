@@ -48,9 +48,9 @@ export class Debris {
   }
 }
 
-/** Additive sparks sprayed along a cleared row ('x') or column ('z'). */
+/** Orange sparks sprayed along a cleared row ('x') or column ('z'). */
 export class Sparks {
-  constructor(scene, { axis, at, color = 0xffe08a, count = 90 }) {
+  constructor(scene, { axis, at, color = 0xf0862c, count = 90 }) {
     this.scene = scene;
     this.life = 0.7;
     this.maxLife = 0.7;
@@ -74,7 +74,6 @@ export class Sparks {
       size: 7,
       sizeAttenuation: false,
       transparent: true,
-      blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     this.points = new THREE.Points(geometry, this.material);
@@ -118,9 +117,9 @@ export class Flash {
     const geometry = new THREE.PlaneGeometry(length, 1).rotateX(-Math.PI / 2);
     if (axis === 'z') geometry.rotateY(Math.PI / 2);
     this.material = new THREE.MeshBasicMaterial({
-      color: 0xfff1b8,
+      color: 0xffffff,
       transparent: true,
-      blending: THREE.AdditiveBlending,
+      opacity: 0.85,
       depthWrite: false,
     });
     this.mesh = new THREE.Mesh(geometry, this.material);
@@ -131,7 +130,7 @@ export class Flash {
   update(dt) {
     this.life -= dt;
     const t = Math.max(0, this.life / this.maxLife);
-    this.material.opacity = 0.95 * t;
+    this.material.opacity = 0.85 * t;
     const grow = 1 + (1 - t) * 0.5;
     if (this.axis === 'x') this.mesh.scale.set(1, 1, grow);
     else this.mesh.scale.set(grow, 1, 1);

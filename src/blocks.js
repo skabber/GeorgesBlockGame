@@ -37,11 +37,11 @@ function tileLayer(size, radius, y, shade) {
  * tinting or glowing a block is just a matter of changing that colour.
  */
 export const blockGeometry = mergeGeometries([
-  tileLayer(0.96, 0.2, 0, 0), // outline (always black)
-  tileLayer(0.86, 0.16, 0.004, 0.7), // frame
+  tileLayer(0.94, 0.18, 0, 0), // outline (always black)
+  tileLayer(0.84, 0.15, 0.004, 0.7), // frame
   tileLayer(0.5, 0.1, 0.008, 1), // centre
 ]);
-const shadowGeometry = tileLayer(0.96, 0.2, 0, 1);
+const shadowGeometry = tileLayer(0.94, 0.18, 0, 1);
 /** Above placed tiles, below a dragged piece (LIFT_Y). */
 const SHADOW_Y = 0.1;
 
@@ -85,7 +85,7 @@ export class ShapeView {
     for (const mesh of this.blocks) {
       const color = mesh.material.color;
       if (mode === 'valid') color.copy(this.baseColor).lerp(WHITE, 0.3);
-      else if (mode === 'invalid') color.setRGB(0.85, 0.1, 0.1);
+      else if (mode === 'invalid') color.setRGB(0.45, 0.02, 0.02); // dark red, distinct from a red piece
       else color.copy(this.baseColor);
     }
   }

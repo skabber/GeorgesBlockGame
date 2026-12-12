@@ -1,6 +1,6 @@
 # George's Block Game
 
-A drag-and-drop block puzzle for the browser with a flat, top-down 2D look, built with [three.js](https://threejs.org/) and [Vite](https://vite.dev/).
+A drag-and-drop block puzzle for the browser with a flat, top-down 2D look, set against a procedurally generated Mondrian painting. Built with [three.js](https://threejs.org/) and [Vite](https://vite.dev/).
 
 Drag shapes from the tray onto an 8×8 board. Complete a row or column and it explodes. Keep going until nothing fits.
 
@@ -39,7 +39,8 @@ src/main.js         app wiring: scene/camera/lights, game flow, animations, scor
 src/game.js         pure rules: board state, placement, line clears, seeding, game-over detection
 src/shapes.js       shape library, rotation and grid <-> world helpers
 src/drag.js         pointer drag & drop with grid snapping and previews
-src/board.js        board, tiles, tray scenery and tile highlighting
+src/board.js        the board (frame + cells) and the tray slot positions
+src/mondrian.js     generates the Mondrian painting behind the game (new on every load)
 src/blocks.js       block and shape meshes
 src/animator.js     tween runner
 src/effects.js      explosion debris, sparks and line flashes

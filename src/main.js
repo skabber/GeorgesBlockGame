@@ -8,6 +8,7 @@ import { shapeOrigin } from './shapes.js';
 import { DragController } from './drag.js';
 import { Hud } from './hud.js';
 import { createAudio } from './audio.js';
+import { mondrianDataUrl } from './mondrian.js';
 import { loadScores, saveScore, qualifies, getLastName, setLastName } from './storage.js';
 
 /** The board and tray are viewed straight from above: world +x is screen-right, world +z is screen-down. */
@@ -26,6 +27,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
  */
 class App {
   constructor() {
+    this.paintBackground();
     this.setupThree();
     this.game = new GameState();
     this.animator = new Animator();
@@ -65,6 +67,11 @@ class App {
   }
 
   /* ---------- three.js setup ---------- */
+
+  /** Puts a freshly generated Mondrian painting behind the game. */
+  paintBackground() {
+    document.body.style.backgroundImage = `url("${mondrianDataUrl()}")`;
+  }
 
   setupThree() {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
