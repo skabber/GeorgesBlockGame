@@ -37,16 +37,16 @@ Works with mouse and touch. Sound effects are synthesised with the Web Audio API
 
 ```
 index.html          markup for the HUD, start screen and game-over screen
-src/main.js         app wiring: scene/camera/lights, game flow, animations, scoring feedback
+src/main.js         app wiring: scene and top-down camera, game flow, animations, celebrations
 src/game.js         pure rules: board state, placement, line clears, seeding, game-over detection
 src/shapes.js       shape library, rotation and grid <-> world helpers
-src/drag.js         pointer drag & drop with grid snapping and previews
+src/drag.js         pointer drag & drop: the piece follows the pointer, its shadow snaps to the grid
 src/board.js        the board (frame + cells) and the tray slot positions
 src/mondrian.js     generates the Mondrian painting behind the game (new on every load)
 src/blocks.js       block and shape meshes
 src/animator.js     tween runner
-src/effects.js      explosion debris, sparks and line flashes
-src/hud.js          DOM overlay (score, screens, leaderboard, popups)
+src/effects.js      water-droplet bursts, block dissolve and line flashes
+src/hud.js          DOM overlay (score, screens, leaderboard, popups, motivational emojis)
 src/storage.js      high-score persistence (localStorage)
 src/audio.js        synthesised sound effects
 src/debug.js        dev-only helpers (`window.__blockGame`), excluded from production builds
