@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BoardView, BOARD_SIZE, LIFT_Y } from './board.js';
 import { ShapeView, disposeBlock, setBlockGlow } from './blocks.js';
-import { Animator, easeOutCubic, easeOutBack, easeOutQuad } from './animator.js';
+import { Animator, linear, easeOutCubic, easeInOutCubic, easeOutBack, easeOutQuad } from './animator.js';
 import { Vanish, Droplets, Flash } from './effects.js';
 import { GameState, POINTS_PER_BLOCK, POINTS_PER_LINE } from './game.js';
 import { shapeOrigin } from './shapes.js';
@@ -17,6 +17,10 @@ const CAM_CENTER = new THREE.Vector3(0, 20, 1.4);
 const CONTENT_HALF_WIDTH = 4.9;
 const CONTENT_HALF_HEIGHT = 7.3;
 const COMBO_NAMES = ['', '', 'Double!', 'Triple!', 'Quad!', 'Penta!'];
+/** The zoom punch for beating the high score: how far in, how far the view glides towards the board, how long. */
+const ZOOM_AMOUNT = 0.5;
+const ZOOM_PAN = 1.0;
+const ZOOM_DURATION = 1.1;
 const WHITE = new THREE.Color('#ffffff');
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -41,7 +45,9 @@ class App {
     this.generation = 0;
     this.shake = 0;
     this.time = 0;
+    this.zoomPan = 0;
     this.bestScore = 0;
+    this.beatBest = false;
 
     this.hud = new Hud({
       onStart: () => this.startGame(),
@@ -130,14 +136,17 @@ class App {
       }
     }
 
+    const base = this.baseCameraPosition;
+    let shakeX = 0;
+    let shakeZ = 0;
     if (this.shake > 0.002) {
-      const base = this.baseCameraPosition;
-      this.camera.position.set(base.x + rand(-1, 1) * this.shake, base.y, base.z + rand(-1, 1) * this.shake);
+      shakeX = rand(-1, 1) * this.shake;
+      shakeZ = rand(-1, 1) * this.shake;
       this.shake *= Math.exp(-9 * dt);
-    } else if (this.shake !== 0) {
+    } else {
       this.shake = 0;
-      this.camera.position.copy(this.baseCameraPosition);
     }
+    this.camera.position.set(base.x + shakeX, base.y, base.z + this.zoomPan + shakeZ);
 
     this.renderer.render(this.scene, this.camera);
   }
@@ -158,6 +167,7 @@ class App {
     this.drag.setEnabled(false);
     this.resetVisuals();
     this.bestScore = loadScores()[0]?.score ?? 0;
+    this.beatBest = false;
     this.hud.startRun(this.bestScore);
 
     // Pre-seed the board, then make sure the freshly dealt tray can actually be played.
@@ -187,6 +197,8 @@ class App {
     this.trayViews = [null, null, null];
     this.drag.setTrayViews(this.trayViews);
     this.shake = 0;
+    this.applyZoom(0);
+    this.camera.position.copy(this.baseCameraPosition);
   }
 
   /** Pops the seeded shapes onto the board one after another. */
@@ -332,6 +344,9 @@ class App {
     const cleared = lines.rows.length || lines.cols.length ? this.game.clearLines(lines) : [];
     this.trayViews[index] = null;
     this.game.tray[index] = null;
+    // Beating the stored high score is celebrated once per game (there has to be a record to beat).
+    const beatsBest = !this.beatBest && this.bestScore > 0 && this.game.score > this.bestScore;
+    if (beatsBest) this.beatBest = true;
 
     // 2. Register the new blocks and figure out which meshes are about to explode.
     placed.forEach((cell, i) => {
@@ -362,6 +377,7 @@ class App {
         view.group.position.copy(to);
         this.landShape(view);
         if (clearedMeshes.length) this.explode(lines, clearedMeshes);
+        if (beatsBest) this.zoomPunch();
       },
     });
     this.audio.place();
@@ -434,6 +450,27 @@ class App {
   }
 
   /* ---------- effects ---------- */
+
+  /** The camera zooms into the board and back out – the celebration for beating the high score. */
+  zoomPunch() {
+    this.audio.highScore();
+    this.popupAt(new THREE.Vector3(0, 0.6, 0), '🏆 New best!', 'combo');
+    this.animator.tween({
+      owner: this,
+      duration: ZOOM_DURATION,
+      ease: linear,
+      onUpdate: (t) => this.applyZoom(t),
+      onComplete: () => this.applyZoom(0),
+    });
+  }
+
+  /** `t` = 0…1 through the punch: zoom in quickly, hold for a beat, then ease back out. */
+  applyZoom(t) {
+    const k = t <= 0.4 ? easeOutCubic(t / 0.4) : t <= 0.5 ? 1 : 1 - easeInOutCubic((t - 0.5) / 0.5);
+    this.zoomPan = ZOOM_PAN * k;
+    this.camera.zoom = 1 + ZOOM_AMOUNT * k;
+    this.camera.updateProjectionMatrix();
+  }
 
   explode(lines, meshes) {
     const count = lines.rows.length + lines.cols.length;

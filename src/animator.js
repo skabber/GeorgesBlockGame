@@ -3,6 +3,7 @@ export const linear = (t) => t;
 export const easeInQuad = (t) => t * t;
 export const easeOutQuad = (t) => 1 - (1 - t) ** 2;
 export const easeOutCubic = (t) => 1 - (1 - t) ** 3;
+export const easeInOutCubic = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 export const easeOutBack = (t) => {
   const c1 = 1.70158;
   const c3 = c1 + 1;
