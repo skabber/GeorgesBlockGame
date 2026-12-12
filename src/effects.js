@@ -1,15 +1,21 @@
 import * as THREE from 'three';
 import { BOARD_SIZE } from './board.js';
 
+/**
+ * Effects for the top-down 2D view: motion happens in the screen plane
+ * (world x = right, world z = down) and "gravity" pulls things toward the
+ * bottom of the screen.
+ */
+
 const rand = (a, b) => a + Math.random() * (b - a);
 
-/** A block flying off the board: gravity, spin, then shrink and fade. */
+/** A block flying off the board: it spins, drifts, falls down the screen, then shrinks away. */
 export class Debris {
-  constructor(scene, mesh, velocity, angularVelocity, life = 0.9) {
+  constructor(scene, mesh, velocity, spin, life = 0.9) {
     this.scene = scene;
     this.mesh = mesh;
     this.velocity = velocity;
-    this.angular = angularVelocity;
+    this.spin = spin;
     this.life = life;
     this.maxLife = life;
     this.done = false;
@@ -19,11 +25,9 @@ export class Debris {
   }
 
   update(dt) {
-    this.velocity.y -= 26 * dt;
+    this.velocity.z += 16 * dt;
     this.mesh.position.addScaledVector(this.velocity, dt);
-    this.mesh.rotation.x += this.angular.x * dt;
-    this.mesh.rotation.y += this.angular.y * dt;
-    this.mesh.rotation.z += this.angular.z * dt;
+    this.mesh.rotation.y += this.spin * dt;
     this.life -= dt;
 
     const k = Math.max(0, this.life / this.maxLife);
@@ -33,7 +37,7 @@ export class Debris {
       if (o.material) o.material.opacity = scale;
     });
 
-    if (this.life <= 0 || this.mesh.position.y < -4) this.dispose();
+    if (this.life <= 0 || this.mesh.position.z > 16) this.dispose();
   }
 
   dispose() {
@@ -44,12 +48,12 @@ export class Debris {
   }
 }
 
-/** Additive sparks sprayed along a cleared row or column. */
+/** Additive sparks sprayed along a cleared row ('x') or column ('z'). */
 export class Sparks {
   constructor(scene, { axis, at, color = 0xffe08a, count = 90 }) {
     this.scene = scene;
-    this.life = 0.75;
-    this.maxLife = 0.75;
+    this.life = 0.7;
+    this.maxLife = 0.7;
     this.done = false;
 
     const positions = new Float32Array(count * 3);
@@ -57,20 +61,21 @@ export class Sparks {
     for (let i = 0; i < count; i++) {
       const along = rand(-0.5, 0.5) * BOARD_SIZE;
       const [x, z] = axis === 'x' ? [along, at] : [at, along];
-      positions.set([x, 0.3, z], i * 3);
-      const v = axis === 'x' ? [rand(-2, 2), rand(2, 8), rand(-6, 6)] : [rand(-6, 6), rand(2, 8), rand(-2, 2)];
+      positions.set([x, 0.4, z], i * 3);
+      const v = axis === 'x' ? [rand(-2, 2), 0, rand(-6, 6)] : [rand(-6, 6), 0, rand(-2, 2)];
       this.velocities.set(v, i * 3);
     }
 
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    // With the orthographic camera a point's size is in pixels.
     this.material = new THREE.PointsMaterial({
       color,
-      size: 0.22,
+      size: 7,
+      sizeAttenuation: false,
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      sizeAttenuation: true,
     });
     this.points = new THREE.Points(geometry, this.material);
     this.points.frustumCulled = false;
@@ -83,9 +88,8 @@ export class Sparks {
     const arr = position.array;
     for (let i = 0; i < position.count; i++) {
       const v = i * 3;
-      this.velocities[v + 1] -= 18 * dt;
+      this.velocities[v + 2] += 12 * dt;
       arr[v] += this.velocities[v] * dt;
-      arr[v + 1] += this.velocities[v + 1] * dt;
       arr[v + 2] += this.velocities[v + 2] * dt;
     }
     position.needsUpdate = true;
@@ -102,7 +106,7 @@ export class Sparks {
   }
 }
 
-/** A bright slab that flashes over a cleared line. */
+/** A bright slab that flashes over a cleared row ('x') or column ('z'). */
 export class Flash {
   constructor(scene, { axis, at, length = BOARD_SIZE }) {
     this.scene = scene;
@@ -111,7 +115,8 @@ export class Flash {
     this.maxLife = 0.28;
     this.done = false;
 
-    const geometry = axis === 'x' ? new THREE.BoxGeometry(length, 0.75, 1) : new THREE.BoxGeometry(1, 0.75, length);
+    const geometry = new THREE.PlaneGeometry(length, 1).rotateX(-Math.PI / 2);
+    if (axis === 'z') geometry.rotateY(Math.PI / 2);
     this.material = new THREE.MeshBasicMaterial({
       color: 0xfff1b8,
       transparent: true,
@@ -119,7 +124,7 @@ export class Flash {
       depthWrite: false,
     });
     this.mesh = new THREE.Mesh(geometry, this.material);
-    this.mesh.position.set(axis === 'x' ? 0 : at, 0.3, axis === 'x' ? at : 0);
+    this.mesh.position.set(axis === 'x' ? 0 : at, 0.4, axis === 'x' ? at : 0);
     scene.add(this.mesh);
   }
 

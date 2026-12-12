@@ -1,6 +1,6 @@
 # George's Block Game
 
-A 3D drag-and-drop block puzzle for the browser, built with [three.js](https://threejs.org/) and [Vite](https://vite.dev/).
+A drag-and-drop block puzzle for the browser with a flat, top-down 2D look, built with [three.js](https://threejs.org/) and [Vite](https://vite.dev/).
 
 Drag shapes from the tray onto an 8×8 board. Complete a row or column and it explodes. Keep going until nothing fits.
 

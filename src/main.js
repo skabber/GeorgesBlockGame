@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BoardView, BOARD_SIZE, LIFT_Y } from './board.js';
 import { ShapeView, disposeBlock, setBlockGlow } from './blocks.js';
-import { Animator, easeInQuad, easeOutCubic, easeOutBack, easeOutQuad } from './animator.js';
+import { Animator, easeOutCubic, easeOutBack, easeOutQuad } from './animator.js';
 import { Debris, Sparks, Flash } from './effects.js';
 import { GameState, POINTS_PER_BLOCK, POINTS_PER_LINE } from './game.js';
 import { shapeOrigin } from './shapes.js';
@@ -10,24 +10,14 @@ import { Hud } from './hud.js';
 import { createAudio } from './audio.js';
 import { loadScores, saveScore, qualifies, getLastName, setLastName } from './storage.js';
 
-const CAM_TARGET = new THREE.Vector3(0, 0, 1.8);
-const CAM_DIR = new THREE.Vector3(0, 1.7, 1).normalize();
-/** Points that must stay on screen: board corners (with headroom for lifted shapes) and the tray. */
-const FIT_POINTS = [
-  new THREE.Vector3(-4.7, 0, -4.7),
-  new THREE.Vector3(4.7, 0, -4.7),
-  new THREE.Vector3(-4.7, 1.2, -4.7),
-  new THREE.Vector3(4.7, 1.2, -4.7),
-  new THREE.Vector3(-4.7, 0, 8.4),
-  new THREE.Vector3(4.7, 0, 8.4),
-  new THREE.Vector3(-4.7, 1.2, 4.7),
-  new THREE.Vector3(4.7, 1.2, 4.7),
-];
-const NDC = { xMax: 0.94, yMax: 0.86, yMin: -0.95 };
+/** The board and tray are viewed straight from above: world +x is screen-right, world +z is screen-down. */
+const CAM_CENTER = new THREE.Vector3(0, 20, 1.6);
+/** Half-size of the board + tray around CAM_CENTER, with extra room at the top for the HUD. */
+const CONTENT_HALF_WIDTH = 4.9;
+const CONTENT_HALF_HEIGHT = 7.0;
 const COMBO_NAMES = ['', '', 'Double!', 'Triple!', 'Quad!', 'Penta!'];
 
 const rand = (a, b) => a + Math.random() * (b - a);
-const shakeOffset = new THREE.Vector3();
 
 /**
  * Wires the game state, the three.js scene and the DOM overlay together.
@@ -78,67 +68,44 @@ class App {
   setupThree() {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.domElement.id = 'scene';
     document.getElementById('app').appendChild(this.renderer.domElement);
 
+    // A flat 2D view: an orthographic camera looking straight down – no perspective,
+    // and no lights or shadows (scenery is unlit; blocks get even ambient light).
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60);
+    this.camera.up.set(0, 0, -1); // screen-up points away from the player, so row 0 is at the top
     this.baseCameraPosition = new THREE.Vector3();
-
-    this.scene.add(new THREE.HemisphereLight(0xe8efff, 0x1c2544, 1.15));
-    const sun = new THREE.DirectionalLight(0xffffff, 2.3);
-    sun.position.set(5, 16, 7);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.near = 1;
-    sun.shadow.camera.far = 40;
-    sun.shadow.camera.left = sun.shadow.camera.bottom = -11;
-    sun.shadow.camera.right = sun.shadow.camera.top = 11;
-    sun.shadow.bias = -0.0004;
-    sun.shadow.normalBias = 0.02;
-    sun.target.position.set(0, 0, 1.5);
-    this.scene.add(sun, sun.target);
-    const fill = new THREE.DirectionalLight(0x8fb0ff, 0.5);
-    fill.position.set(-8, 6, -6);
-    this.scene.add(fill);
+    this.scene.add(new THREE.AmbientLight(0xffffff, Math.PI));
 
     window.addEventListener('resize', () => this.fitCamera());
     this.fitCamera();
   }
 
-  /** Finds the closest camera distance along CAM_DIR that keeps all FIT_POINTS on screen. */
+  /** Frames the board and tray: the orthographic frustum is grown until both fit the viewport. */
   fitCamera() {
     const width = window.innerWidth;
     const height = window.innerHeight;
     this.renderer.setSize(width, height);
-    this.camera.aspect = width / height;
 
-    const v = new THREE.Vector3();
-    const place = (distance) => {
-      this.camera.position.copy(CAM_TARGET).addScaledVector(CAM_DIR, distance);
-      this.camera.lookAt(CAM_TARGET);
-      this.camera.updateMatrixWorld(true);
-      this.camera.updateProjectionMatrix();
-    };
-    const fits = () =>
-      FIT_POINTS.every((p) => {
-        v.copy(p).project(this.camera);
-        return Math.abs(v.x) <= NDC.xMax && v.y <= NDC.yMax && v.y >= NDC.yMin;
-      });
-
-    let lo = 2;
-    let hi = 100;
-    for (let i = 0; i < 40; i++) {
-      const mid = (lo + hi) / 2;
-      place(mid);
-      if (fits()) hi = mid;
-      else lo = mid;
+    const aspect = width / height;
+    let halfHeight = CONTENT_HALF_HEIGHT;
+    let halfWidth = halfHeight * aspect;
+    if (halfWidth < CONTENT_HALF_WIDTH) {
+      halfWidth = CONTENT_HALF_WIDTH;
+      halfHeight = halfWidth / aspect;
     }
-    place(hi);
+    this.camera.left = -halfWidth;
+    this.camera.right = halfWidth;
+    this.camera.top = halfHeight;
+    this.camera.bottom = -halfHeight;
+    this.camera.zoom = 1;
+    this.camera.position.copy(CAM_CENTER);
+    this.camera.lookAt(CAM_CENTER.x, 0, CAM_CENTER.z);
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld(true);
     this.baseCameraPosition.copy(this.camera.position);
   }
 
@@ -155,14 +122,12 @@ class App {
     }
 
     if (this.shake > 0.002) {
-      shakeOffset.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(this.shake);
-      this.camera.position.copy(this.baseCameraPosition).add(shakeOffset);
-      this.camera.lookAt(CAM_TARGET);
+      const base = this.baseCameraPosition;
+      this.camera.position.set(base.x + rand(-1, 1) * this.shake, base.y, base.z + rand(-1, 1) * this.shake);
       this.shake *= Math.exp(-9 * dt);
     } else if (this.shake !== 0) {
       this.shake = 0;
       this.camera.position.copy(this.baseCameraPosition);
-      this.camera.lookAt(CAM_TARGET);
     }
 
     this.renderer.render(this.scene, this.camera);
@@ -216,7 +181,7 @@ class App {
     this.shake = 0;
   }
 
-  /** Drops the seeded shapes onto the board one after another. */
+  /** Pops the seeded shapes onto the board one after another. */
   animateSeeds(seeds) {
     return new Promise((resolve) => {
       let remaining = seeds.length;
@@ -224,7 +189,8 @@ class App {
       seeds.forEach(({ shape, col, row }, i) => {
         const view = new ShapeView(shape);
         const origin = shapeOrigin(shape, col, row, BOARD_SIZE);
-        view.group.position.set(origin.x, 7, origin.z);
+        view.group.position.set(origin.x, 0, origin.z);
+        view.group.scale.setScalar(0.001);
         this.scene.add(view.group);
         shape.cells.forEach(([dx, dz], j) => {
           const cell = { col: col + dx, row: row + dz };
@@ -233,16 +199,13 @@ class App {
         });
         this.animator.tween({
           owner: view,
-          delay: 0.1 + i * 0.16,
-          duration: 0.45,
-          ease: easeInQuad,
-          onUpdate: (t) => {
-            view.group.position.y = 7 * (1 - t);
-          },
+          delay: 0.08 + i * 0.14,
+          duration: 0.32,
+          ease: easeOutBack,
+          onUpdate: (t) => view.group.scale.setScalar(Math.max(0.001, t)),
           onComplete: () => {
-            view.group.position.y = 0;
+            view.group.scale.setScalar(1);
             this.audio.place();
-            this.landShape(view);
             if (--remaining === 0) resolve();
           },
         });
@@ -250,15 +213,15 @@ class App {
     });
   }
 
-  /** Squash-and-stretch on landing, then hands the blocks over to the board. */
+  /** A little pop on landing, then hands the blocks over to the board. */
   landShape(view) {
     this.animator.tween({
       owner: view,
-      duration: 0.22,
+      duration: 0.2,
       ease: easeOutQuad,
       onUpdate: (t) => {
-        const s = Math.sin(t * Math.PI);
-        view.group.scale.set(1 + 0.1 * s, 1 - 0.25 * s, 1 + 0.1 * s);
+        const s = 1 + 0.12 * Math.sin(t * Math.PI);
+        view.group.scale.set(s, 1, s);
       },
       onComplete: () => {
         view.group.scale.set(1, 1, 1);
@@ -376,18 +339,19 @@ class App {
       this.cellMeshes.delete(this.game.idx(mesh.userData.cell.col, mesh.userData.cell.row));
     }
 
-    // 3. Animate: drop, land, then blow up the completed lines.
+    // 3. Animate: glide onto the exact cells, land, then blow up the completed lines.
+    const origin = shapeOrigin(shape, col, row, BOARD_SIZE);
+    const from = view.group.position.clone();
+    const to = new THREE.Vector3(origin.x, 0, origin.z);
     this.animator.cancel(view);
     view.setTint('none');
     this.animator.tween({
       owner: view,
-      duration: 0.14,
-      ease: easeInQuad,
-      onUpdate: (t) => {
-        view.group.position.y = LIFT_Y * (1 - t);
-      },
+      duration: 0.12,
+      ease: easeOutQuad,
+      onUpdate: (t) => view.group.position.lerpVectors(from, to, t),
       onComplete: () => {
-        view.group.position.y = 0;
+        view.group.position.copy(to);
         this.landShape(view);
         if (clearedMeshes.length) this.explode(lines, clearedMeshes);
       },
@@ -486,8 +450,7 @@ class App {
         dir.x += Math.random() < 0.5 ? -1 : 1;
         dir.z += (row - half + 0.5) * 0.5;
       }
-      dir.normalize().multiplyScalar(rand(3, 7));
-      dir.y = rand(4, 8.5);
+      dir.normalize().multiplyScalar(rand(4, 9));
 
       // Detach it from whatever group (dragged shape, landing shape) it still belongs to.
       const view = mesh.userData.view;
@@ -497,9 +460,7 @@ class App {
         mesh.userData.view = null;
       }
       this.scene.attach(mesh);
-      this.animator.addEffect(
-        new Debris(this.scene, mesh, dir, new THREE.Vector3(rand(-7, 7), rand(-7, 7), rand(-7, 7)), rand(0.8, 1.1)),
-      );
+      this.animator.addEffect(new Debris(this.scene, mesh, dir, rand(-9, 9), rand(0.8, 1.1)));
     }
 
     for (const row of lines.rows) {

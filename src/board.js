@@ -28,17 +28,10 @@ export class BoardView {
     this.root = new THREE.Group();
     scene.add(this.root);
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.ShadowMaterial({ opacity: 0.32 }));
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -0.42;
-    floor.receiveShadow = true;
-    this.root.add(floor);
-
-    const baseMaterial = new THREE.MeshStandardMaterial({ color: COLORS.base, roughness: 0.85, metalness: 0.02 });
+    // Everything is unlit (MeshBasicMaterial) for a flat, 2D look under the top-down camera.
+    const baseMaterial = new THREE.MeshBasicMaterial({ color: COLORS.base });
     const boardBase = new THREE.Mesh(new RoundedBoxGeometry(this.size + 1, 0.4, this.size + 1, 4, 0.15), baseMaterial);
     boardBase.position.y = -0.22;
-    boardBase.castShadow = true;
-    boardBase.receiveShadow = true;
     this.root.add(boardBase);
 
     const tileGeometry = new THREE.BoxGeometry(0.96, 0.1, 0.96);
@@ -46,9 +39,8 @@ export class BoardView {
     for (let row = 0; row < this.size; row++) {
       for (let col = 0; col < this.size; col++) {
         const base = new THREE.Color((row + col) % 2 ? COLORS.tileDark : COLORS.tileLight);
-        const tile = new THREE.Mesh(tileGeometry, new THREE.MeshStandardMaterial({ color: base.clone(), roughness: 0.9 }));
+        const tile = new THREE.Mesh(tileGeometry, new THREE.MeshBasicMaterial({ color: base.clone() }));
         tile.position.set(col - this.half + 0.5, 0, row - this.half + 0.5);
-        tile.receiveShadow = true;
         tile.userData.base = base;
         this.root.add(tile);
         this.tiles.push(tile);
@@ -57,17 +49,14 @@ export class BoardView {
 
     const tray = new THREE.Mesh(new RoundedBoxGeometry(this.size + 1, 0.35, 3.2, 4, 0.15), baseMaterial);
     tray.position.set(0, -0.2, TRAY_Z);
-    tray.castShadow = true;
-    tray.receiveShadow = true;
     this.root.add(tray);
 
     const slotGeometry = new RoundedBoxGeometry(2.8, 0.1, 2.4, 3, 0.1);
-    const slotMaterial = new THREE.MeshStandardMaterial({ color: COLORS.slot, roughness: 0.9 });
+    const slotMaterial = new THREE.MeshBasicMaterial({ color: COLORS.slot });
     this.slots = [];
     for (let i = 0; i < 3; i++) {
       const slot = new THREE.Mesh(slotGeometry, slotMaterial);
       slot.position.set((i - 1) * SLOT_SPACING, 0, TRAY_Z);
-      slot.receiveShadow = true;
       this.root.add(slot);
       this.slots.push(slot);
     }
@@ -94,14 +83,10 @@ export class BoardView {
       const tile = this.tile(col + dx, row + dz);
       if (!tile) continue;
       tile.material.color.copy(tile.userData.base).lerp(color, valid ? 0.6 : 0.5);
-      tile.material.emissive.copy(color).multiplyScalar(valid ? 0.35 : 0.45);
     }
   }
 
   clearPreview() {
-    for (const tile of this.tiles) {
-      tile.material.color.copy(tile.userData.base);
-      tile.material.emissive.setScalar(0);
-    }
+    for (const tile of this.tiles) tile.material.color.copy(tile.userData.base);
   }
 }

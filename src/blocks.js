@@ -15,8 +15,6 @@ export function createBlockMesh(color) {
     blockGeometry,
     new THREE.MeshStandardMaterial({ color: base, roughness: 0.38, metalness: 0.05 }),
   );
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
   mesh.userData.baseColor = base.clone();
 
   const cap = new THREE.Mesh(
