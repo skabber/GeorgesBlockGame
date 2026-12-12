@@ -18,7 +18,6 @@ export const SHAPE_LIBRARY = [
   { id: 'rect-3x2', name: '3x2', cells: rect(3, 2) },
   // Individual 1x1 blocks arranged along a diagonal.
   { id: 'diagonal', name: '1x1 diagonal', cells: [[0, 0], [1, 1], [2, 2]] },
-  { id: 'bar-6', name: '6x1', cells: rect(6, 1) },
 ];
 
 /** Block colours. The red, yellow and blue are taken from the Mondrian palette of the background. */
