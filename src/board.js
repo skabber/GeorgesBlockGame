@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const BOARD_SIZE = 8;
-export const BLOCK_HEIGHT = 0.5;
-/** Height at which a dragged shape floats above the board. */
-/** Height at which a dragged shape floats above the board (blocks are 0.5 tall). */
-export const LIFT_Y = 0.62;
+/** Height of the flat block tiles above the board (the tiles beneath are 0.05 thick). */
+export const BLOCK_Y = 0.06;
+/** Height at which a dragged piece floats: above its shadow (0.1) so it draws on top of it. */
+export const LIFT_Y = 0.2;
 export const TRAY_Z = 6.6;
 export const SLOT_SPACING = 3.0;
 

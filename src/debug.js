@@ -3,7 +3,7 @@
  * They are loaded from main.js only when `import.meta.env.DEV` is true, so they
  * never ship in production builds. Used by the automated browser tests.
  */
-import { BOARD_SIZE, BLOCK_HEIGHT } from './board.js';
+import { BOARD_SIZE, BLOCK_Y } from './board.js';
 import { ShapeView, createBlockMesh, disposeBlock } from './blocks.js';
 import { shapeOrigin, createShape, SHAPE_LIBRARY } from './shapes.js';
 
@@ -25,7 +25,7 @@ export function installDebugHelpers(app) {
         app.game.board[app.game.idx(col, row)] = { color, shapeId: 'debug' };
         const mesh = createBlockMesh(color);
         const c = app.boardView.cellCenter(col, row);
-        mesh.position.set(c.x, BLOCK_HEIGHT / 2, c.z);
+        mesh.position.set(c.x, BLOCK_Y, c.z);
         mesh.userData.cell = { col, row };
         app.scene.add(mesh);
         app.cellMeshes.set(app.game.idx(col, row), mesh);

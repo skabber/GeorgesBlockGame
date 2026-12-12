@@ -16,6 +16,7 @@ const CAM_CENTER = new THREE.Vector3(0, 20, 1.6);
 const CONTENT_HALF_WIDTH = 4.9;
 const CONTENT_HALF_HEIGHT = 7.0;
 const COMBO_NAMES = ['', '', 'Double!', 'Triple!', 'Quad!', 'Penta!'];
+const WHITE = new THREE.Color('#ffffff');
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -72,13 +73,12 @@ class App {
     this.renderer.domElement.id = 'scene';
     document.getElementById('app').appendChild(this.renderer.domElement);
 
-    // A flat 2D view: an orthographic camera looking straight down – no perspective,
-    // and no lights or shadows (scenery is unlit; blocks get even ambient light).
+    // A flat 2D view: an orthographic camera looking straight down. Everything is drawn
+    // with unlit materials, so there are no lights, shadows or perspective at all.
     this.scene = new THREE.Scene();
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60);
     this.camera.up.set(0, 0, -1); // screen-up points away from the player, so row 0 is at the top
     this.baseCameraPosition = new THREE.Vector3();
-    this.scene.add(new THREE.AmbientLight(0xffffff, Math.PI));
 
     window.addEventListener('resize', () => this.fitCamera());
     this.fitCamera();
@@ -115,10 +115,12 @@ class App {
     this.time += dt;
     this.animator.update(dt);
 
-    // Lines that would clear pulse while a shape hovers over them.
+    // Lines that would clear pulse towards white while a shape hovers over them.
     if (this.glowing.size) {
-      const pulse = 0.5 + 0.3 * Math.sin(this.time * 10);
-      for (const mesh of this.glowing) mesh.material.emissive.setScalar(pulse);
+      const pulse = 0.5 + 0.35 * Math.sin(this.time * 10);
+      for (const mesh of this.glowing) {
+        mesh.material.color.copy(mesh.userData.baseColor).lerp(WHITE, pulse);
+      }
     }
 
     if (this.shake > 0.002) {

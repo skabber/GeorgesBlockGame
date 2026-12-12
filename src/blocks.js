@@ -1,79 +1,92 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { BLOCK_HEIGHT } from './board.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { BLOCK_Y } from './board.js';
 
-const BLOCK_SIZE = 0.92;
-const blockGeometry = new RoundedBoxGeometry(BLOCK_SIZE, BLOCK_HEIGHT, BLOCK_SIZE, 4, 0.1);
-const capGeometry = new RoundedBoxGeometry(BLOCK_SIZE * 0.7, 0.06, BLOCK_SIZE * 0.7, 2, 0.025);
-const shadowGeometry = new THREE.PlaneGeometry(BLOCK_SIZE, BLOCK_SIZE).rotateX(-Math.PI / 2);
-/** Above placed blocks (0.5 tall), below a dragged piece (LIFT_Y). */
-const SHADOW_Y = 0.55;
 const WHITE = new THREE.Color('#ffffff');
-const capColor = new THREE.Color();
 
-/** A single glossy block: rounded body plus a lighter cap on top. */
+/** A centred rounded square, drawn in the XY plane. */
+function roundedSquare(size, radius) {
+  const h = size / 2;
+  const shape = new THREE.Shape();
+  shape.moveTo(-h + radius, -h);
+  shape.lineTo(h - radius, -h);
+  shape.quadraticCurveTo(h, -h, h, -h + radius);
+  shape.lineTo(h, h - radius);
+  shape.quadraticCurveTo(h, h, h - radius, h);
+  shape.lineTo(-h + radius, h);
+  shape.quadraticCurveTo(-h, h, -h, h - radius);
+  shape.lineTo(-h, -h + radius);
+  shape.quadraticCurveTo(-h, -h, -h + radius, -h);
+  return shape;
+}
+
+/**
+ * One flat layer of a tile, lying in the XZ plane at height `y`. Its vertex colour is a
+ * uniform `shade`, which multiplies the material colour (0 = black, 1 = full colour).
+ */
+function tileLayer(size, radius, y, shade) {
+  const geometry = new THREE.ShapeGeometry(roundedSquare(size, radius), 6).rotateX(-Math.PI / 2).translate(0, y, 0);
+  const shades = new Float32Array(geometry.attributes.position.count * 3).fill(shade);
+  geometry.setAttribute('color', new THREE.BufferAttribute(shades, 3));
+  return geometry;
+}
+
+/**
+ * A block is a single flat mesh in the style of a 2D game tile: a black outline, a
+ * darker frame and a lighter centre. The material colour is the block's colour, so
+ * tinting or glowing a block is just a matter of changing that colour.
+ */
+export const blockGeometry = mergeGeometries([
+  tileLayer(0.96, 0.2, 0, 0), // outline (always black)
+  tileLayer(0.86, 0.16, 0.004, 0.7), // frame
+  tileLayer(0.5, 0.1, 0.008, 1), // centre
+]);
+const shadowGeometry = tileLayer(0.96, 0.2, 0, 1);
+/** Above placed tiles, below a dragged piece (LIFT_Y). */
+const SHADOW_Y = 0.1;
+
 export function createBlockMesh(color) {
   const base = new THREE.Color(color);
-  const mesh = new THREE.Mesh(
-    blockGeometry,
-    new THREE.MeshStandardMaterial({ color: base, roughness: 0.38, metalness: 0.05 }),
-  );
+  const mesh = new THREE.Mesh(blockGeometry, new THREE.MeshBasicMaterial({ vertexColors: true, color: base }));
+  mesh.position.y = BLOCK_Y;
   mesh.userData.baseColor = base.clone();
-
-  const cap = new THREE.Mesh(
-    capGeometry,
-    new THREE.MeshStandardMaterial({ color: capColor.copy(base).lerp(WHITE, 0.32), roughness: 0.2, metalness: 0.05 }),
-  );
-  cap.position.y = BLOCK_HEIGHT / 2;
-  mesh.add(cap);
   return mesh;
 }
 
 export function disposeBlock(mesh) {
   mesh.removeFromParent();
-  mesh.traverse((o) => o.material?.dispose());
+  mesh.material.dispose();
 }
 
-export function setBlockGlow(mesh, on, color = 0xffffff, strength = 0.55) {
-  if (on) mesh.material.emissive.set(color).multiplyScalar(strength);
-  else mesh.material.emissive.setScalar(0);
+/** Glows a placed block towards white (used on lines that are about to clear). */
+export function setBlockGlow(mesh, on, strength = 0.55) {
+  mesh.material.color.copy(mesh.userData.baseColor);
+  if (on) mesh.material.color.lerp(WHITE, strength);
 }
 
-/** The three.js representation of a shape: a group of blocks arranged from the shape's offsets. */
+/** The three.js representation of a shape: a group of flat tiles laid out from the shape's offsets. */
 export class ShapeView {
   constructor(shape) {
     this.shape = shape;
     this.group = new THREE.Group();
     this.baseColor = new THREE.Color(shape.color);
+    this.shadow = null;
     this.blocks = shape.offsets.map(([ox, oz]) => {
       const mesh = createBlockMesh(shape.color);
-      mesh.position.set(ox, BLOCK_HEIGHT / 2, oz);
+      mesh.position.set(ox, BLOCK_Y, oz);
       mesh.userData.view = this;
       this.group.add(mesh);
       return mesh;
     });
   }
 
-  /**
-   * 'valid' | 'invalid' while dragging (also slightly translucent so the
-   * highlighted cells underneath stay visible), or 'none' to restore the look.
-   */
+  /** 'valid' | 'invalid' while dragging, or 'none' to restore the normal look. */
   setTint(mode) {
-    const lifted = mode !== 'none';
     for (const mesh of this.blocks) {
-      const m = mesh.material;
-      m.transparent = lifted;
-      m.opacity = lifted ? 0.8 : 1;
-      if (mode === 'valid') {
-        m.color.copy(this.baseColor);
-        m.emissive.copy(this.baseColor).multiplyScalar(0.45);
-      } else if (mode === 'invalid') {
-        m.color.copy(this.baseColor).multiplyScalar(0.45);
-        m.emissive.setRGB(0.75, 0.04, 0.04);
-      } else {
-        m.color.copy(this.baseColor);
-        m.emissive.setScalar(0);
-      }
+      const color = mesh.material.color;
+      if (mode === 'valid') color.copy(this.baseColor).lerp(WHITE, 0.3);
+      else if (mode === 'invalid') color.setRGB(0.85, 0.1, 0.1);
+      else color.copy(this.baseColor);
     }
   }
 
